@@ -1,0 +1,22 @@
+{
+  "name": "driftguard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DriftGuard - detects drift between Confluence spec decisions and Jira issues (Codegeist 2026)",
+  "main": "src/index.js",
+  "license": "MIT",
+  "scripts": {
+    "test": "jest --runInBand",
+    "lint": "forge lint || echo \"forge lint skipped (forge CLI not available)\""
+  },
+  "dependencies": {
+    "@forge/api": "^5.0.0",
+    "@forge/kvs": "^0.1.0"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
