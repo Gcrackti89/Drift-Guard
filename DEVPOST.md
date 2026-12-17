@@ -1,44 +1,25 @@
-# DriftGuard - Devpost Description (Draft)
+# DriftGuard X — Devpost Submission
 
 ## Inspiration
-Specs say one thing, Jira tickets quietly say another. Teams ship the wrong number (like a 90-day retention when policy says 30) because no one notices the drift. DriftGuard catches that mismatch early and makes the fix safe.
+Product and engineering teams document binding decisions in Confluence ("Payment data retention = 30 days"), yet Jira implementation tickets quietly drift ("Keep payment records for 90 days") or omit required constraints altogether. The mismatch often surfaces only during QA or production incidents. DriftGuard X catches specification drift and coverage gaps early inside Jira and Confluence without silent AI edits.
 
 ## What it does
-DriftGuard links a Confluence spec decision to a Jira issue and watches for conflicts.
-- **Automatic check (deterministic, no AI):** On Jira issue create/update or Confluence page update, it parses explicit `Decision: <topic> = <number> <unit>` lines and compares them to the issue text. If they conflict, it posts one Jira comment with both exact quotes and the spec link.
-- **Rovo agent:** In chat, DriftGuard explains which decisions apply, shows evidence, and proposes a fix. It only applies the fix after the human clearly approves.
-- **Safe fix + audit:** Before writing, it re-reads the issue and spec and aborts if anything changed. It updates only the conflicting value, posts an audit comment (who approved, old/new value, spec version), and re-runs detection.
+- **Deterministic Drift & Gap Detection:** Parses explicit `Decision:`, `Requirement:`, `Constraint:`, and `Policy:` statements from Confluence specs and compares them against Jira issues—distinguishing `CONFLICT`, `GAP` (missing coverage, not a proven violation), `NEEDS_REVIEW` (negation, exceptions, month/day ambiguity, multiple values), `UNSUPPORTED_DECISION`, `SOURCE_UNAVAILABLE`, and `MATCH`.
+- **Automatic Jira Trigger Checks:** On Jira issue create/update or Confluence page update, DriftGuard X runs deterministic checks (zero LLM calls) and posts one deduplicated `[DriftGuard]` evidence comment with exact quotes, spec version, and link.
+- **Coordinated Rovo Specialist Workflows:** A single Rovo orchestrator (`DriftGuard X`) uses narrow Forge actions for retrieval (`search-spec-candidates`, `link-spec`), drift/gap evaluation (`evaluate-issue`), verification (`verify-finding`), impact (`impact-analysis`), and safe remediation (`prepare-fix`, `approve-fix`, `apply-fix`).
+- **Safe Fix + Audit Trail:** `prepare-fix` builds a preview and one-time `ApprovalRequest` bound to actor, issue, values, and spec version. `apply-fix` validates and consumes the approval, re-reads both Jira and Confluence, requires a single unique contextual ADF edit, posts an audit comment, and re-runs detection.
 
 ## How we built it
-- Atlassian Forge app (Node.js 22, JavaScript).
-- Forge modules: Rovo agent + actions (`get-issue`, `get-spec`, `get-constraints`, `apply-fix`, `hello`), Jira/Confluence triggers, Forge storage (KVS) for duplicate/loop guards.
-- Pure drift-detection logic (`src/drift.js`) with Jest unit tests.
-- No Forge LLM APIs and no external servers.
-
-## How it uses Forge and Rovo
-- **Forge triggers:** `avi:jira:created:issue`, `avi:jira:updated:issue`, `avi:confluence:updated:page` run deterministic checks.
-- **Forge APIs:** Jira/Confluence REST via `@forge/api` (`asUser` for reads/actions, app context for trigger checks), `@forge/kvs` for dedupe.
-- **Rovo:** A Rovo agent uses actions to fetch evidence and can call `apply-fix` only after explicit user approval in the conversation.
+- **Platform:** Atlassian Forge (Node.js 22), `@forge/api`, `@forge/kvs`, Rovo Agent & Actions.
+- **Modular Architecture:** Separated into `src/domain/` (parser, normalizers, SHA-256 findings, drift & gap engines), `src/services/` (evaluation, retrieval, verification, impact, preview, apply, post-fix check), `src/adapters/` (Jira paginated REST & Confluence REST), `src/storage/` (KVS repositories & concurrency leases), `src/security/` (input/JQL validation, prompt-injection inspection, approval guard), `src/agents/`, and `src/ui/`.
+- **Testing:** Automated Jest test suite (`npm test`) covering 54 tests across 7 suites (domain edge cases, security/approval rejection paths, adapter pagination/error handling, and end-to-end resolver flow).
 
 ## Challenges we ran into
-- Avoiding false positives (negations, unrelated numbers) while keeping v1 simple.
-- Preventing comment loops/duplicates from trigger events.
-- Updating only the conflicting value while preserving Jira description formatting (ADF).
+- Avoiding false positives on decimal numbers (sentence splitting without breaking `99.9`), negations, exception wording, and months-vs-days conversions.
+- Preventing duplicate trigger comments under concurrent events (addressed with KVS leases + deterministic SHA-256 dedupe keys).
+- Rejecting ambiguous ADF edits instead of falling back to unsafe global replacements.
 
-## Accomplishments that we're proud of
-- A fully working end-to-end flow: detect -> evidence comment -> human-approved fix -> audit -> re-check.
-- Deterministic detection with tests (including unit conversion and negation cases).
-- Safety guards: least-privilege scopes, re-read-before-write, no silent changes.
-
-## What we learned
-Small, explicit spec formats make automation reliable. Human approval and audit trails are essential for trust.
-
-## What's next
-- Support more decision formats and languages.
-- Optional read-only MCP exposure for constraints.
-- Richer UI and multi-issue dashboards.
-
-## Limitations (honest)
-- v1 only detects explicit lines: `Decision: <topic> = <number> <unit>`.
-- Supports days/hours/weeks/months/percent; months are not converted to days.
-- English text/numbers only in v1.
+## Honest Limitations & What's Next
+- **UI Panel:** Backend UI resolver functions (`src/ui/resolvers.js`) are implemented and tested; wiring a live Forge Custom UI / UI Kit panel into `manifest.yml` requires installing `@forge/bridge` / `@forge/react` and real-tenant testing.
+- **Approval Gate:** When triggered solely via Rovo chat, `approve-fix` is a conversation-level confirmation before backend `apply-fix` enforcement; pairing with a clickable Forge UI confirmation panel strengthens the boundary.
+- **Future Work:** Optional read-only `rovo:mcp` tools and Bitbucket PR context (currently disabled in `src/adapters/bitbucket.js`) after real-tenant P0 validation.
