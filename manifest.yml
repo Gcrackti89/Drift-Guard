@@ -2,7 +2,8 @@ modules:
   rovo:agent:
     - key: driftguard-agent
       name: DriftGuard
-      description: Detects drift between Confluence spec decisions and Jira issues, then helps fix it with approval.
+      description: Detects drift between Confluence spec decisions and Jira issues,
+        then helps fix it with approval.
       prompt: |
         You are DriftGuard. You check whether a Jira issue agrees with the decisions in
         its linked Confluence spec.
@@ -21,11 +22,11 @@ modules:
         - Which decisions apply to this issue?
         - Explain the conflict and suggest a fix
       actions:
-        - get-issue
-        - get-spec
-        - get-constraints
-        - apply-fix
-        - hello
+        - get-issue-action
+        - get-spec-action
+        - get-constraints-action
+        - apply-fix-action
+        - hello-action
 
   action:
     - key: get-issue-action
@@ -43,18 +44,21 @@ modules:
       name: get-spec
       function: getSpecFn
       actionVerb: GET
-      description: Read the linked Confluence spec page for a Jira issue (label spec-<pageId>).
+      description: Read the linked Confluence spec page for a Jira issue (label
+        spec-<pageId>).
       inputs:
         issueKey:
           title: Issue key
           type: string
           required: true
-          description: The Jira issue key whose spec-<pageId> label points to the Confluence page.
+          description: The Jira issue key whose spec-<pageId> label points to the
+            Confluence page.
     - key: get-constraints-action
       name: get-constraints
       function: getConstraintsFn
       actionVerb: GET
-      description: Return the decision constraints from the linked spec that apply to the issue.
+      description: Return the decision constraints from the linked spec that apply to
+        the issue.
       inputs:
         issueKey:
           title: Issue key
@@ -65,7 +69,8 @@ modules:
       name: apply-fix
       function: applyFixFn
       actionVerb: UPDATE
-      description: Replace the conflicting value in the Jira issue with the spec value. Only after explicit human approval.
+      description: Replace the conflicting value in the Jira issue with the spec
+        value. Only after explicit human approval.
       inputs:
         issueKey:
           title: Issue key
@@ -144,4 +149,4 @@ permissions:
 app:
   runtime:
     name: nodejs22.x
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/1aab76bd-482a-4879-8c4d-ebd15381ddde
