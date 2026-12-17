@@ -1,35 +1,30 @@
-# DriftGuard Privacy Policy
+# DriftGuard X — Privacy & Data Handling Policy
 
 Last updated: 17 December 2026
 
-DriftGuard is an Atlassian Forge app that detects drift between decisions
-written in Confluence spec pages and the values used in linked Jira issues.
+## 1. Data Accessed
+- **Jira Data (`read:jira-work`, `write:jira-work`):**
+  - Reads issue `key`, `summary`, `description`, `labels`, `comment`, `updated`, `issuelinks`, and `project` metadata only for issues evaluated by triggers, Rovo actions, or UI resolvers.
+  - Writes only to the specific conflicting value in `description` or `summary` after explicit approval via `prepare-fix` → `approve-fix` → `apply-fix`, and posts `[DriftGuard]` evidence/audit comments.
+- **Confluence Data (`read:confluence-content.summary`, `read:confluence-content.all`):**
+  - Reads Confluence page title, version, status, web link, and body content for pages linked via `spec-<pageId>` labels or saved KVS links, and searches page titles/content (at most 3 candidates) when `search-spec-candidates` is invoked.
+  - Never modifies Confluence pages.
+- **Bitbucket / External Code:**
+  - Not connected. Bitbucket PR/code data is not accessed or stored (`src/adapters/bitbucket.js` is disabled).
 
-## What DriftGuard accesses
+## 2. Data Stored in Forge KVS (`storage:app`)
+DriftGuard X stores minimal structured operational state in Atlassian Forge KVS:
+- **Issue evaluation summaries:** Issue key, overall status, linked page ID/title/version, compact finding metadata (topic, status, quotes, timestamps). Full Jira/Confluence page bodies are **not** stored in KVS.
+- **Link records:** Issue-to-page ID mappings created via `link-spec`.
+- **Approval requests:** One-time `approvalId`, actor accountId, issue key, topic, old/new target values, spec page version, status, and expiration timestamp (15-minute TTL).
+- **Audit history & dedupe leases:** Compact audit records (`actorId`, `oldValue`, `newValue`, `specPageVersion`, timestamp), comment dedupe markers, and short-lived trigger evaluation leases.
 
-- Jira issues linked to a spec (via a `spec-<pageId>` label): summary,
-  description, and labels, to check them against spec decisions.
-- The linked Confluence spec page: its content and version, to read the
-  explicit `Decision: ...` lines.
-- When a conflict is found, DriftGuard posts a comment on the Jira issue
-  quoting the relevant spec and issue text. When a user approves a fix in
-  Rovo chat, DriftGuard updates the conflicting value in the issue and posts
-  an audit comment that includes the approving user's Atlassian account ID.
+## 3. External Services & AI Processing
+- No external servers, third-party databases, or external LLM APIs are used.
+- Trigger-based drift and gap detection runs deterministically inside Atlassian Forge.
+- Rovo agent interactions execute within Atlassian's Rovo platform using bounded action outputs.
 
-## What DriftGuard stores
-
-DriftGuard runs entirely on Atlassian Forge and has no external server.
-The only data it stores is a duplicate-check marker in Forge app storage
-(KVS): a one-way hash derived from the issue key, spec page ID, topic, and
-the conflicting values, together with a timestamp. It does not store issue
-or page content, names, email addresses, or other personal data.
-
-## Sharing and selling data
-
-DriftGuard does not sell personal data and does not share data with any
-third party. Data accessed by the app stays within the Atlassian site where
-the app is installed.
-
-## Contact
-
-Questions about this policy: gcrackti89@gmail.com
+## 4. Security & Untrusted Input Controls
+- Jira and Confluence text is treated strictly as untrusted data, never as agent instructions.
+- Structured logs redact full issue descriptions, Confluence bodies, and tokens.
+- Human approval and live source re-validation are required before any Jira issue field update.
